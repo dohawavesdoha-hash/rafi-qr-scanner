@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rafi Ki Yadein - Camera Scanner</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f1f4f9;
+      text-align: center;
+      padding: 16px;
+    }
+    .container {
+      max-width: 500px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 14px;
+    }
+    button {
+      width: 100%;
+      padding: 16px;
+      margin: 10px 0;
+      background: #2454d6;
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    #reader { width: 100%; margin-top: 15px; }
+    #result {
+      padding: 18px;
+      margin-top: 15px;
+      font-size: 20px;
+      font-weight: bold;
+      overflow-wrap: anywhere;
+      background: #dbeafe;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>RAFI KI YADEIN</h2>
+    <h3>Camera Scanner Test</h3>
+    <button onclick="startCamera()">START CAMERA</button>
+    <button onclick="stopCamera()">STOP CAMERA</button>
+    <div id="reader"></div>
+    <div id="result">Ready to scan</div>
+  </div>
+
+  <script>
+    let scanner = null;
+    let running = false;
+    let processing = false;
+
+    async function startCamera() {
+      if (running || !window.Html5Qrcode) return;
+
+      document.getElementById("result").textContent =
+        "Starting camera...";
+
+      try {
+        scanner = new Html5Qrcode("reader");
+
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: 250 },
+          async function(decodedText) {
+            if (processing) return;
+            processing = true;
+
+            document.getElementById("result").textContent =
+              "QR DETECTED";
+
+            await stopCamera();
+
+            // Send the scanned value to the parent page
+            // when this page is embedded in the Rafi scanner.
+            if (window.parent !== window) {
+              window.parent.postMessage({
+                type: "RAFI_QR_SCANNED",
+                token: decodedText
+              }, "*");
+            } else {
+              document.getElementById("result").textContent =
+                "QR READ SUCCESSFULLY: " + decodedText;
+            }
+          }
+        );
+
+        running = true;
+        document.getElementById("result").textContent =
+          "CAMERA ACTIVE - READY TO SCAN";
+
+      } catch (error) {
+        document.getElementById("result").textContent =
+          "CAMERA ERROR: " + error.message;
+        processing = false;
+      }
+    }
+
+    async function stopCamera() {
+      if (scanner && running) {
+        try {
+          await scanner.stop();
+        } catch (error) {
+          console.log(error);
+        }
+      }
+      running = false;
+    }
+  </script>
+</body>
+</html>
