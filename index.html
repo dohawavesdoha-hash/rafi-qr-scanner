@@ -45,7 +45,7 @@
 <body>
   <div class="container">
     <h2>RAFI KI YADEIN</h2>
-    <h3>Camera Scanner Test</h3>
+    <h3>Volunteer QR Scanner</h3>
     <button onclick="startCamera()">START CAMERA</button>
     <button onclick="stopCamera()">STOP CAMERA</button>
     <div id="reader"></div>
@@ -74,20 +74,23 @@
             processing = true;
 
             document.getElementById("result").textContent =
-              "QR DETECTED";
+              "QR DETECTED - SENDING TO RAFI...";
 
             await stopCamera();
 
-            // Send the scanned value to the parent page
-            // when this page is embedded in the Rafi scanner.
-            if (window.parent !== window) {
-              window.parent.postMessage({
+            if (window.opener && !window.opener.closed) {
+              window.opener.postMessage({
                 type: "RAFI_QR_SCANNED",
                 token: decodedText
               }, "*");
+
+              document.getElementById("result").textContent =
+                "QR SENT TO RAFI. RETURN TO THE RAFI TAB.";
             } else {
               document.getElementById("result").textContent =
-                "QR READ SUCCESSFULLY: " + decodedText;
+                "QR READ: " + decodedText +
+                ". Open this scanner from the Rafi volunteer page to send it back.";
+              processing = false;
             }
           }
         );
@@ -112,6 +115,10 @@
         }
       }
       running = false;
+    }
+  </script>
+</body>
+</html>
     }
   </script>
 </body>
